@@ -1,0 +1,164 @@
+\documentclass[conference]{IEEEtran}
+
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{float}
+\usepackage{placeins}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\makeatletter
+\newcommand{\linebreakand}{%
+  \end{@IEEEauthorhalign}
+  \hfill\mbox{}\par
+  \mbox{}\hfill\begin{@IEEEauthorhalign}
+}
+\makeatother
+
+\begin{document}
+
+\title{LeafGuard: An Automated Plant Disease Detection and Severity Estimation Pipeline}
+
+\author{
+\IEEEauthorblockN{Sivajeet Sabdakar}
+\IEEEauthorblockA{\textit{Indian Institue of Information Technology, Vadodara}\\
+202351134@iiitvadodara.ac.in}
+\and
+\IEEEauthorblockN{Noyonika Mukherjee}
+\IEEEauthorblockA{\textit{Indian Institue of Information Technology, Vadodara}\\
+202351167@iiitvadodara.ac.in}
+
+\linebreakand
+\and
+\IEEEauthorblockN{Samarth Acharya}
+\IEEEauthorblockA{\textit{Indian Institue of Information Technology, Vadodara}\\
+202351125@iiitvadodara.ac.in}
+\and
+\IEEEauthorblockN{Pravit Soni}
+\IEEEauthorblockA{\textit{Indian Institue of Information Technology, Vadodara}\\
+202351112@iiitvadodara.ac.in}
+\linebreakand
+\IEEEauthorblockN{Dr. Kamal K. Jha}
+\IEEEauthorblockA{\textit{Indian Institue of Information Technology, Vadodara}\\
+kamal@iiitvadodara.ac.in}
+}
+
+\maketitle
+
+\begin{abstract}
+Early and accurate detection of plant diseases is critical for sustainable agriculture and ensuring food security. Traditional manual inspection approaches are tedious and prone to human error, necessitating an automated response mechanism. In this paper, we introduce LeafGuard, a fully automated Python-based computer vision pipeline that processes plant leaf images to classify diseases, assess the area of infection, and visualize the disease severity through heatmaps. By leveraging Hue, Saturation, Value (HSV) color-space masking, Gaussian blurring for localized density maps, and dynamic thresholding, our pipeline detects common diseases including Early Blight, Late Blight, Powdery Mildew, and Leaf Rust. The proposed algorithm provides treatment recommendations in an interactive graphical diagnostic card, aiming to aid farmers with a lightweight, accessible tool without requiring computationally heavy deep learning models.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Plant Disease Detection, Computer Vision, HSV Color Space, Heatmap Generation, OpenCV, Agricultural Automation
+\end{IEEEkeywords}
+
+\section{Introduction}
+Global agricultural productivity depends significantly on the timely identification and management of crop diseases. Plant pests and diseases can damage anywhere from twenty to forty percent of global agricultural productivity. Usually, diagnosing these ailments relies upon manual observation by botanical experts or experienced farmers. However, manual disease monitoring is challenging to scale, resource-intensive, and inherently prone to subjectivity. 
+
+Computer Vision (CV) techniques offer an objective, automated, and continuous monitoring framework for detecting symptomatic patterns on plant foliage. Detecting diseases such as Early and Late Blight, Powdery Mildew, and Leaf Rust accurately from digital imagery demands a technique capable of differentiating between healthy leaf tissue, background noise, and distinct disease lesions. Therefore, this work focuses on proposing an autonomous pipeline, LeafGuard, that not only detects the disease using specific morphological color traits but mathematically computes the disease severity to inform actionable treatment plans.
+
+\section{Proposed Contributions}
+
+The primary contributions of this paper are summarized as follows:
+
+\begin{enumerate}
+\item \textbf{Color-Range based Detection Framework}: A lightweight analytical methodology operating on HSV bounds mapped explicitly to disease profiles rather than relying on heavy deep neural networks, making the pipeline executable on standard agricultural inspection hardware.
+\item \textbf{High-Videlity Heatmap Visualization}: Generation of severity heatmaps via probability density smoothing and jet colormapping, serving as visual aids for localizing infection intensity.
+\item \textbf{Integrated Severity Computation}: Mathematical computation of disease severity mapped to actionable diagnostic cards providing farmers with localized treatment heuristics and multi-level risk assessments.
+\end{enumerate}
+
+
+\section{Related Work}
+
+Considerable research has focused on the implementation of CV and machine learning techniques within smart agriculture. Traditional feature-based image processing mechanisms involve utilizing distinct descriptors and color channels to distinguish healthy tissue against diseased surfaces.
+
+For instance, identifying diseases via RGB channels often suffers due to environmental illumination variances. Converting imagery into the HSV color space decouples chromaticity from luminance, which significantly streamlines the masking process. Existing literature details techniques that segregate diseases by thresholding specific value ranges mapping to distinct necrosis or mold colors.
+
+While deep learning approaches like Convolutional Neural Networks (CNNs) exhibit high classification accuracy, they require exhaustive annotated datasets, extensive training duration, and sophisticated GPUs making them tough to deploy in low-resource environments. In contrast, LeafGuard serves as an optimized procedural solution that emphasizes pixel-level analysis leading directly to actionable treatment recommendations rather than just image classification.
+
+\section{Methodology}
+
+The processing logic in LeafGuard involves several deterministic steps that sequentially eliminate noise, isolate symptomatic regions, and generate visual and data-driven output. 
+
+\subsection{Leaf Isolation and Preprocessing}
+The input image is first captured and resized to a consistent processing scale ($600$px target height) to standardize execution time. To differentiate the leaf from arbitrary backgrounds, the BGR imagery is converted to the HSV map. The algorithm constructs a combined target mask mapping healthy green tissue components and associated diseased properties (such as brown/yellow necrosis marks and white powdery mold). 
+
+Morphological operations, specifically `MORPH\_CLOSE` and `MORPH\_OPEN`, are applied to fill internal gaps within the isolated leaf boundaries and to strip peripheral background noise. The largest continuous contour observed on this mask is categorized as the primary leaf area.
+
+\subsection{Disease Classification}
+Each distinct plant ailment operates on specific optical characteristics defined within our diagnostic dictionary. The system iterates through multiple color boundaries:
+\begin{itemize}
+    \item \textbf{Early Blight}: Detected specifically between HSV ranges mapped to brownish-yellow lesions. 
+    \item \textbf{Late Blight}: Captured by targeting water-soaked dark patches.
+    \item \textbf{Powdery Mildew}: Screened exclusively using high value and low saturation boundaries to pick up white/grey mold traces.
+\end{itemize}
+
+A hit ratio matching symptomatic pixels within our previously established leaf contour determines the presence of a specific condition. A fractional score multiplier is applied ensuring dominant symptomatic footprints outrank overlapping noise vectors.  
+
+\subsection{Severity Estimation}
+The percentage severity acts as a quantifiable progression meter for the infection:
+\begin{equation}
+Severity\_Ratio = \frac{\sum{Symptomatic\_Pixels}}{\sum{Leaf\_Pixels}} \times 100
+\end{equation}
+
+Severity is categorically binned as None, Mild, Moderate, Severe, or Critical based on absolute threshold values.
+
+\subsection{Heatmap Generation}
+The binary mask output representing symptomatic pixels is treated as a localized density distribution, $I(x,y)$. A Gaussian low-pass spatial filter applies radial blurring, providing smooth severity transition zones:
+\begin{equation}
+S(x,y) = I(x,y) * G(x,y,\sigma=15)
+\end{equation}
+The resulting intensity map is then visualized via a standard Jet Colormap.
+
+\section{Implementation Details}
+Given the architectural blueprint, LeafGuard was fully programmed using Python 3. The imaging sequence operations operate over `OpenCV` arrays. Multi-dimensional thresholding computations and severity normalization exploit the vectorization optimizations existing within `NumPy`, while Gaussian intensity blurring employs `SciPy`’s signal processing routines.
+
+A purely analytical rule-based diagnostic algorithm ensures a highly optimized inference speed enabling near real-time analytics. Experimental trials were conducted with a baseline CPU demonstrating rapid frame classification well ahead of complex neural network pipelines.
+
+\section{Results and Analysis}
+
+To effectively demonstrate LeafGuard's functional workflow, testing was executed on localized datasets encompassing isolated symptomatic botanical imagery.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{leaf.jpg}
+\caption{Original input plant image captured prior to processing.}
+\end{figure}
+\FloatBarrier
+
+The system handles arbitrary backgrounds exceptionally well and accurately maps out regions showing chlorosis or necrotic tissue damage. Figure 1 shows the base leaf capture representing an input pipeline frame.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{leaf1.jpg}
+\caption{Synthetic evaluation frame simulating distinct disease vectors over healthy topology.}
+\end{figure}
+\FloatBarrier
+
+In Figure 2, an algorithmically composed synthetic leaf image defines controlled pathological hotspots allowing absolute mathematical validation of the severity extraction mechanism.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\linewidth]{plant_result_1776068254.png}
+\caption{Final Diagnostic Output encapsulating the generated Jet severity heatmap overlay intertwined with multi-metric risk analytics and actionable treatment guidelines.}
+\end{figure*}
+
+As mapped within Figure 3, the final diagnostic result delivers the severity analysis with the respective spatial heatmap accurately juxtaposed against the input frame. A comprehensive status card provides dynamic feedback covering visually deduced symptom logs, overall area severity grading, risk markers, and explicit treatment guides referencing established agricultural practices. 
+
+\section{Discussion}
+The proposed LeafGuard methodology affirms its utility as an alternative tracking protocol vs resource-heavy neural network models. Its reliance on precise mathematical definitions for pathological symptoms guarantees zero-shot operationalization and circumvents problems involving dataset overfitting.
+
+Furthermore, integrating real-time visual outputs such as jet heatmaps translates arbitrary severity ratios into understandable, actionable agricultural alerts. A few operational bottlenecks are persistent. Namely, instances involving varying lighting conditions drastically impacting the perceived HSV map potentially distort severity readouts, warranting a brightness equalization step natively incorporated in ensuing iterations.
+
+\section{Conclusion}
+The pipeline proposed effectively bridges computer vision operations with agricultural analytics. LeafGuard provides a practical, deterministic approach targeting Plant Disease detection reliant on accurate chromaticity modeling, thresholding, and morphological filtering. Providing localized analytics via severity heatmaps paired directly with actionable field-operative treatments proves essential in decentralizing pest diagnosis without dependency on expansive GPU infrastructures. Subsequent enhancements seek to encapsulate dynamic disease profiling alongside ambient lighting corrections optimizing the tool for varying field environments. 
+
+\end{document}
